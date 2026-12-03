@@ -34,6 +34,7 @@ the agent's color until you answer, then puts your own lighting back exactly as 
 | **Logitech MX Keys** | Bluetooth, Bolt or Unifying | Blinks the white backlight |
 | **MacBook built-in keyboard** | Built in | Blinks the white backlight, even from dark |
 | **Logitech MX Master 4** (opt-in) | Bluetooth, Bolt or Unifying | A different vibration per agent |
+| **SteelSeries RGB mice** (opt-in) | Through SteelSeries GG | Blinks in each agent's color |
 
 agent-glow runs on **macOS, Linux and Windows** with Python 3.9 or newer. So far only macOS has been tested
 on real hardware. Linux and Windows pass the automated tests, so please
@@ -63,6 +64,8 @@ Install agent-glow (https://github.com/f/agent-glow) so my keyboard blinks when 
    (red, blue and green on an RGB keyboard, white on a backlit one).
 6. Ask me whether I have a Logitech mouse with haptics, such as an MX Master 4. If I want it to vibrate,
    add "haptics": {"enabled": true} to ~/.agent-glow/config.json, keeping any keys already there.
+   If `devices` lists SteelSeries GG, ask me whether my SteelSeries mouse should blink too. If yes, add
+   "steelseries": {"enabled": true} the same way.
 7. Finally, tell me to restart my running Claude Code, Codex and Copilot sessions, and to run /hooks once
    in Codex and trust the agent-glow hooks.
 
@@ -168,7 +171,8 @@ Create `~/.agent-glow/config.json`. Every key is optional, and the daemon picks 
     "enabled": false,
     "repeat_seconds": 30,
     "waveforms": { "claude": "happy_alert", "codex": "angry_alert", "copilot": "ringing", "done": "completed" }
-  }
+  },
+  "steelseries": { "enabled": false }
 }
 ```
 
@@ -185,6 +189,7 @@ Create `~/.agent-glow/config.json`. Every key is optional, and the daemon picks 
 | `haptics.enabled` | Vibrate a Logitech haptic mouse when an agent is waiting. Off by default. |
 | `haptics.repeat_seconds` | Vibrate again this often while an agent is waiting, from 0 (never) to 3600. |
 | `haptics.waveforms` | Vibration per agent, plus `done` for the optional "turn finished" alert. One of `sharp_state_change`, `damp_state_change`, `sharp_collision`, `damp_collision`, `subtle_collision`, `happy_alert`, `angry_alert`, `completed`, `square`, `wave`, `firework`, `mad`, `knock`, `jingle`, `ringing`. |
+| `steelseries.enabled` | Blink SteelSeries RGB mice through SteelSeries GG as well. Off by default. |
 
 ## Device notes
 
@@ -250,6 +255,25 @@ vibrates when an agent starts waiting, then again every `haptics.repeat_seconds`
 
 Tested on an MX Master 4 (`046d:b042`) over Bluetooth on macOS.
 
+### SteelSeries mice
+
+A SteelSeries RGB mouse can blink along with the keyboard, in the same agent colors, or on its own if no
+keyboard is connected. It's off by default:
+
+```json
+{ "steelseries": { "enabled": true } }
+```
+
+- **SteelSeries GG must be running** (Windows or macOS). agent-glow uses GG's official local
+  [GameSense](https://github.com/SteelSeries/gamesense-sdk) API, so no USB access, hidapi or udev rule is
+  involved, and it does not work on Linux, where GG is not available.
+- **Your lighting is never changed.** GameSense lighting is temporary: when the alert ends, GG goes back to
+  your own lighting by itself. If agent-glow stops mid-alert, GG does so after a few seconds.
+- **Other SteelSeries devices may blink too.** The alert goes to GameSense's mouse zones and its 1, 2, 3 and
+  8 zone RGB devices, which also include some Arctis headsets.
+
+Tested on a Rival 3 Gen 2 (`1038:1870`) with SteelSeries GG on Windows 11.
+
 ### Linux: allow access to the device
 
 Linux only lets root open raw HID devices unless a udev rule says otherwise. The installer tells you if
@@ -266,7 +290,7 @@ also every Logitech Bluetooth device) and uses `TAG+="uaccess"`, so it grants ac
 ## How it works
 
 ```
-agent hook ──► ~/.agent-glow/sessions/*.json ──► daemon ──VIA, HID++ or macOS──► keyboard / mouse
+agent hook ──► ~/.agent-glow/sessions/*.json ──► daemon ──VIA, HID++, macOS or GameSense──► keyboard / mouse
 ```
 
 - **Hooks never touch the keyboard.** A hook only writes or deletes a tiny marker file and always exits 0
