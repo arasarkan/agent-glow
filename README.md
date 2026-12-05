@@ -11,7 +11,7 @@ Claude Code, Codex and GitHub Copilot regularly stop to ask for permission, ask 
 plan, then sit there until you notice. agent-glow turns your keyboard into the notification: it blinks in
 the agent's color until you answer, then puts your own lighting back exactly as it was.
 
-| Agent waiting | Keyboard blinks | Mouse vibrates (optional) |
+| Agent waiting | Keyboard (and SteelSeries mouse) blinks | Logitech mouse vibrates (optional) |
 | --- | --- | --- |
 | Claude Code | 🔴 red | `happy_alert` |
 | Codex | 🔵 blue | `angry_alert` |
@@ -36,9 +36,9 @@ the agent's color until you answer, then puts your own lighting back exactly as 
 | **Logitech MX Master 4** (opt-in) | Bluetooth, Bolt or Unifying | A different vibration per agent |
 | **SteelSeries RGB mice** (opt-in) | Through SteelSeries GG | Blinks in each agent's color |
 
-agent-glow runs on **macOS, Linux and Windows** with Python 3.9 or newer. So far only macOS has been tested
-on real hardware. Linux and Windows pass the automated tests, so please
-[open an issue](https://github.com/f/agent-glow/issues) if anything misbehaves. See [Device notes](#device-notes)
+agent-glow runs on **macOS, Linux and Windows** with Python 3.9 or newer. So far the keyboards have only been
+tested on macOS, and Windows only with a SteelSeries mouse. Linux and Windows pass the automated tests, so
+please [open an issue](https://github.com/f/agent-glow/issues) if anything misbehaves. See [Device notes](#device-notes)
 for each device's details and limits.
 
 ## Install
@@ -314,6 +314,9 @@ agent hook ──► ~/.agent-glow/sessions/*.json ──► daemon ──VIA, H
   hooks in `/hooks`. `agent-glow status` shows the markers the hooks have written.
 - **`devices` does not list the MacBook keyboard.** It needs a Mac with a backlit built-in keyboard and a
   macOS version that still has the private API it uses.
+- **The SteelSeries mouse does not blink.** It needs `"steelseries": {"enabled": true}` in `config.json`
+  and SteelSeries GG running. `agent-glow devices` shows whether GG answers. While GG is missing, agent-glow
+  keeps retrying, so the mouse joins in once GG starts.
 - **"VIA protocol N is too old".** Flash a current QMK build of your keyboard's `via` keymap.
 - **"does not expose RGB Light or RGB Matrix over VIA".** The firmware doesn't include VIA lighting
   control, so it can't be driven without a firmware change.
@@ -331,8 +334,8 @@ keyboards.
 python3 -m unittest discover -s tests
 ```
 
-The tests run without a keyboard or mouse. They use fake Logitech devices and a fake VIA device that
-behaves like QMK's `via.c`. Everything lives in `agent_glow.py` and `install.py` with no dependency
+The tests run without a keyboard or mouse. They use fake Logitech devices, a fake VIA device that
+behaves like QMK's `via.c` and a fake SteelSeries GameSense server on localhost. Everything lives in `agent_glow.py` and `install.py` with no dependency
 besides hidapi, so please keep new device support in the same style and cover it with a fake device.
 
 ## License
