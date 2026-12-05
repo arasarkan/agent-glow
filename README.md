@@ -8,23 +8,35 @@
 **Your keyboard blinks when your coding agent is waiting for you.**
 
 Claude Code, Codex and GitHub Copilot regularly stop to ask for permission, ask a question or present a
-plan, then sit there until you notice. agent-glow turns your keyboard into the notification: it blinks in
-the agent's color until you answer, then puts your own lighting back exactly as it was.
+plan, then sit there until you notice. agent-glow turns your keyboard (and, if you like, your mouse) into
+the notification: it blinks in the agent's color until you answer, then puts your own lighting back
+exactly as it was.
 
-| Agent waiting | Keyboard blinks | Mouse vibrates (optional) |
+| Agent waiting | Keyboard blinks | Logitech mouse vibrates (optional) |
 | --- | --- | --- |
 | Claude Code | 🔴 red | `happy_alert` |
 | Codex | 🔵 blue | `angry_alert` |
 | GitHub Copilot (CLI and app) | 🟢 green | `ringing` |
 
-- **Hooks can't get in the way.** They only write a tiny marker file, so an unplugged keyboard or a bug
-  never slows down or blocks an agent.
+- **It never gets in your agent's way.** Hooks only write a tiny marker file, so an unplugged keyboard or
+  a bug can't slow down or block an agent.
 - **Your lighting is safe.** Alerts use temporary commands, and your own effect, color and brightness come
   back afterwards, even after a crash.
 - **Several agents at once.** If more than one agent is waiting, each flash shows the next one's color.
 - **Small and dependency-light.** One Python file plus [hidapi](https://pypi.org/project/hidapi/),
   installed into its own venv. Colors, speed, brightness and an optional "turn finished" flash are
   configurable.
+
+## Contents
+
+- [Supported devices](#supported-devices)
+- [Install](#install) · [Update](#update) · [Uninstall](#uninstall)
+- [Commands](#commands)
+- [Configuration](#configuration)
+- [Device notes](#device-notes)
+- [How it works](#how-it-works)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
 
 ## Supported devices
 
@@ -35,10 +47,17 @@ the agent's color until you answer, then puts your own lighting back exactly as 
 | **MacBook built-in keyboard** | Built in | Blinks the white backlight, even from dark |
 | **Logitech MX Master 4** (opt-in) | Bluetooth, Bolt or Unifying | A different vibration per agent |
 
-agent-glow runs on **macOS, Linux and Windows** with Python 3.9 or newer. So far only macOS has been tested
-on real hardware. Linux and Windows pass the automated tests, so please
-[open an issue](https://github.com/f/agent-glow/issues) if anything misbehaves. See [Device notes](#device-notes)
-for each device's details and limits.
+agent-glow needs **Python 3.9 or newer** and runs on **macOS, Linux and Windows**:
+
+| Platform | Tested with real hardware | Automated tests |
+| --- | --- | --- |
+| macOS | Keyboards, MX Master 4 | ✅ |
+| Windows | Not yet | ✅ |
+| Linux | Not yet | ✅ |
+
+If something misbehaves, especially on Linux or Windows, please
+[open an issue](https://github.com/f/agent-glow/issues). See [Device notes](#device-notes) for each
+device's details and limits.
 
 ## Install
 
@@ -69,23 +88,6 @@ Install agent-glow (https://github.com/f/agent-glow) so my keyboard blinks when 
 Don't edit my agent settings files yourself. The installer adds its hooks safely and makes a backup.
 ```
 
-The installer:
-
-1. Copies `agent_glow.py` to `~/.agent-glow` and creates a private Python venv there with hidapi. Your
-   system Python is left alone.
-2. Checks that it can drive your keyboard.
-3. Adds hooks to each agent's settings, keeping your existing settings and hooks, and makes a one-time
-   `*.agent-glow.bak` backup of:
-   - `~/.claude/settings.json`
-   - `~/.codex/hooks.json`
-   - `~/.copilot/hooks/agent-glow.json`
-4. Starts a small background daemon at login:
-   - **macOS:** a LaunchAgent (`io.github.f.agent-glow`).
-   - **Linux:** a systemd user service (`agent-glow.service`).
-   - **Windows:** an HKCU `Run` entry.
-
-If `~/.local/bin` is on your `PATH`, it also links `agent-glow` there so the plain command works.
-
 <details>
 <summary>Install without an agent</summary>
 
@@ -107,6 +109,23 @@ Then restart running agent sessions, and in Codex run `/hooks` once and trust th
 | `--uninstall` | Remove everything the installer added. |
 
 </details>
+
+### What the installer changes
+
+1. Copies `agent_glow.py` to `~/.agent-glow` and creates a private Python venv there with hidapi. Your
+   system Python is left alone.
+2. Checks that it can drive your keyboard.
+3. Adds hooks to each agent's settings, keeping your existing settings and hooks, and makes a one-time
+   `*.agent-glow.bak` backup of:
+   - `~/.claude/settings.json`
+   - `~/.codex/hooks.json`
+   - `~/.copilot/hooks/agent-glow.json`
+4. Starts a small background daemon at login:
+   - **macOS:** a LaunchAgent (`io.github.f.agent-glow`).
+   - **Linux:** a systemd user service (`agent-glow.service`).
+   - **Windows:** an HKCU `Run` entry.
+
+If `~/.local/bin` is on your `PATH`, it also links `agent-glow` there so the plain command works.
 
 ### Update
 
@@ -135,19 +154,22 @@ is showing, your lighting is restored first. A Linux udev rule, if you added one
 ```
 agent-glow devices                  list usable keyboards and whether agent-glow can drive them
 agent-glow test [AGENT|all|done] [SECONDS]
+                                    blink as if an agent were waiting (default: all, 5 seconds)
 agent-glow status                   daemon, keyboard and pending alerts
 agent-glow stop                     stop the daemon (the lighting is put back)
 agent-glow restore                  put the lighting back if a crash left it changed
 agent-glow udev-rule [VID:PID ...]  print the Linux udev rule
 agent-glow daemon                   run the daemon in the foreground
+agent-glow version                  print the installed version
 ```
 
-The command lives at `~/.agent-glow/bin/agent-glow` (`%USERPROFILE%\.agent-glow\bin\agent-glow.cmd` on
-Windows).
+`AGENT` is `claude`, `codex` or `copilot`. The command lives at `~/.agent-glow/bin/agent-glow`
+(`%USERPROFILE%\.agent-glow\bin\agent-glow.cmd` on Windows).
 
 ## Configuration
 
 Create `~/.agent-glow/config.json`. Every key is optional, and the daemon picks up changes without a restart.
+This example shows the defaults:
 
 ```json
 {
@@ -172,19 +194,23 @@ Create `~/.agent-glow/config.json`. Every key is optional, and the daemon picks 
 }
 ```
 
+(`keyboard.vid` and `pid` have no default. The values above are only an example.)
+
 | Key | Meaning |
 | --- | --- |
 | `keyboard.vid` / `pid` | Which keyboard to use, as hex strings. Without them, the first usable keyboard is used (VIA first, then Logitech, then a MacBook's built-in keyboard). |
 | `keyboard.lighting` | `auto`, `rgblight`, `rgb_matrix` or `macbook`. Set it if the keyboard has both RGB systems and `auto` picks the wrong one. Logitech keyboards are only used with `auto`. |
-| `agents` | Agents that may blink the keyboard. |
+| `agents` | Agents that may trigger an alert. |
 | `blink_seconds` | Time on and time off per blink, from 0.1 to 5. |
 | `brightness` | Alert brightness, from 1 to 255. |
 | `needs_input.colors` | Color per agent, as QMK hue and saturation (0–255). Red is 0, yellow 43, green 85, cyan 128, blue 170, magenta 213. |
-| `needs_input.ttl_seconds` | Stop blinking for a question nobody answered after this long. |
-| `done` | Flash this color for `seconds` when an agent finishes its turn. Off by default. |
+| `needs_input.ttl_seconds` | Stop blinking for a question nobody answered after this long (at least 5). |
+| `done` | Flash this color for `seconds` (1 to 300) when an agent finishes its turn. Off by default. |
 | `haptics.enabled` | Vibrate a Logitech haptic mouse when an agent is waiting. Off by default. |
 | `haptics.repeat_seconds` | Vibrate again this often while an agent is waiting, from 0 (never) to 3600. |
 | `haptics.waveforms` | Vibration per agent, plus `done` for the optional "turn finished" alert. One of `sharp_state_change`, `damp_state_change`, `sharp_collision`, `damp_collision`, `subtle_collision`, `happy_alert`, `angry_alert`, `completed`, `square`, `wave`, `firework`, `mad`, `knock`, `jingle`, `ringing`. |
+
+Values out of range are clamped, and invalid ones fall back to the default.
 
 ## Device notes
 
@@ -196,7 +222,8 @@ Create `~/.agent-glow/config.json`. Every key is optional, and the daemon picks 
   if it doesn't.
 - **Your saved lighting is never overwritten.** Every write uses VIA's non-saving "set" command, so the
   keyboard's EEPROM is untouched, and unplugging it always brings your own lighting back.
-- Tested on an Omnitype keyboard (Mechlovin Zed65 Rev1 PCB, `4d4c:6505`).
+
+Tested on an Omnitype keyboard (Mechlovin Zed65 Rev1 PCB, `4d4c:6505`).
 
 ### Logitech MX Keys
 
@@ -233,7 +260,7 @@ A MacBook's built-in backlight is used when no VIA or Logitech keyboard is usabl
 
 Tested on MacBook Pros with M4 (`Mac16,1`) and M5 Pro (`Mac17,8`) on macOS 27.2.
 
-### Mouse vibration
+### Logitech mouse vibration
 
 A Logitech mouse with haptics, such as the MX Master 4, can vibrate when an agent is waiting, with or
 without a keyboard connected. It's off by default:
@@ -284,32 +311,31 @@ agent hook ──► ~/.agent-glow/sessions/*.json ──► daemon ──VIA, H
 
 ## Troubleshooting
 
-- **Nothing blinks.** Run `agent-glow devices`. It lists every usable keyboard and why one can't be used.
-  Then run `agent-glow test` and check `~/.agent-glow/daemon.log`.
-- **`test` works but an agent doesn't trigger it.** Restart that agent's session. For Codex, trust the
-  hooks in `/hooks`. `agent-glow status` shows the markers the hooks have written.
-- **`devices` does not list the MacBook keyboard.** It needs a Mac with a backlit built-in keyboard and a
-  macOS version that still has the private API it uses.
-- **"VIA protocol N is too old".** Flash a current QMK build of your keyboard's `via` keymap.
-- **"does not expose RGB Light or RGB Matrix over VIA".** The firmware doesn't include VIA lighting
-  control, so it can't be driven without a firmware change.
-- **macOS: the VIA app can't connect.** On macOS only one program can hold the keyboard's VIA interface.
-  agent-glow holds it only while an alert is showing.
-- **Windows: Claude Code hooks.** Claude Code runs hooks with Git Bash, which it already requires on
-  Windows.
+| Problem | What to do |
+| --- | --- |
+| **Nothing blinks.** | Run `agent-glow devices`. It lists every usable keyboard and why one can't be used. Then run `agent-glow test` and check `~/.agent-glow/daemon.log`. |
+| **`test` works but an agent doesn't trigger it.** | Restart that agent's session. For Codex, trust the hooks in `/hooks`. `agent-glow status` shows the markers the hooks have written. |
+| **`devices` does not list the MacBook keyboard.** | It needs a Mac with a backlit built-in keyboard and a macOS version that still has the private API it uses. |
+| **"VIA protocol N is too old".** | Flash a current QMK build of your keyboard's `via` keymap. |
+| **"does not expose RGB Light or RGB Matrix over VIA".** | The firmware doesn't include VIA lighting control, so it can't be driven without a firmware change. |
+| **The lighting stayed changed after a crash.** | Run `agent-glow restore`. |
+| **macOS: the VIA app can't connect.** | On macOS only one program can hold the keyboard's VIA interface. agent-glow holds it only while an alert is showing. Run `agent-glow stop` while you use VIA. |
+| **Windows: Claude Code hooks don't run.** | Claude Code runs hooks with Git Bash, which it already requires on Windows. Make sure Git for Windows is installed. |
 
 ## Contributing
 
 Issues and pull requests are welcome, especially reports from Linux and Windows and support for more
-keyboards.
+keyboards and mice.
 
 ```sh
-python3 -m unittest discover -s tests
+python3 -m unittest discover -s tests      # on Windows: py -m unittest discover -s tests
 ```
 
-The tests run without a keyboard or mouse. They use fake Logitech devices and a fake VIA device that
-behaves like QMK's `via.c`. Everything lives in `agent_glow.py` and `install.py` with no dependency
-besides hidapi, so please keep new device support in the same style and cover it with a fake device.
+The tests run without a keyboard or mouse. They use fake Logitech devices and a fake VIA device that behaves
+like QMK's `via.c`.
+
+Everything lives in `agent_glow.py` and `install.py`, with no dependency besides hidapi. Please keep new
+device support in the same style and cover it with a fake device.
 
 ## License
 
